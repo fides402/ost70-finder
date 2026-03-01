@@ -1,0 +1,162 @@
+export interface AbHighLevel {
+  cdata_versions: number[];
+  audio_count: number;
+  count: number;
+  highlevel: {
+    mood_aggressive: { probability: number };
+    mood_happy: { probability: number };
+    mood_sad: { probability: number };
+    mood_relaxed: { probability: number };
+    mood_party: { probability: number };
+    mood_electronic: { probability: number };
+    mood_acoustic: { probability: number };
+    mood_instrumental: { probability: number };
+    gender: { value: string; probability: number };
+    genre_electronic: { value: string; probability: number };
+    genre_rock: { value: string; probability: number };
+    genre_pop: { value: string; probability: number };
+    genre_folk: { value: string; probability: number };
+    ismir2004: { probability: number };
+    language: { value: string; probability: number };
+  };
+  lowlevel: {
+    average_loudness: number;
+    dynamic_complexity: number;
+    spectral_complexity: number;
+  };
+  rhythm: {
+    beats_position: number[];
+    bpm: number;
+    bpm_histogram: number[];
+    beats_count: number;
+    beats_loudness: number[];
+    beats_position_histogram: number[];
+    bar_count: number;
+    dfa: number;
+  };
+  tonal: {
+    key_key: number;
+    key_strength: number;
+    scale_scale: number;
+    scale_strength: number;
+  };
+}
+
+export interface AbLowLevel {
+  cdata_versions: number[];
+  audio_count: number;
+  count: number;
+  lowlevel: {
+    barkbands: number[];
+    barkbands_crest: number[];
+    barkbands_flatness_db: number[];
+    barkbands_kurtosis: number[];
+    barkbands_skewness: number[];
+    beats_loudness: number[];
+    beats_position: number[];
+    chroma: number[];
+    chroma_crest: number[];
+    chroma_flatness: number;
+    coder_type: string;
+    dc_offset: number[];
+    dissonance: number[];
+    dynamic_complexity: number;
+    erbbands: number[];
+    erbwidths: number[];
+    fade_in: number;
+    fade_out: number;
+    fccl: number;
+    fccq: number[];
+    frequency_bands: number[];
+    ge2d: number[];
+    hfc: number[];
+    highfreq: number;
+    hcdf: number;
+    lpc: number[];
+    lpc_refl: number[];
+    lowfreq: number;
+    md5: string;
+    mfcc: number[];
+    mfcc_d: number[];
+    mfcc_d_d: number[];
+    obs: number[];
+    octave_bands: number[];
+    pcm_energies: number[];
+    pcm_loudness: number;
+    pcm_loudness_range: number;
+    pitch: number[];
+    pitch_d: number[];
+    pitch_d_d: number[];
+    sfm: number[];
+    silence: number[];
+    spectral_centroid: number[];
+    spectral_complexity: number;
+    spectral_crest: number[];
+    spectral_decrease: number[];
+    spectral_energy: number[];
+    spectral_energyband_low: number[];
+    spectral_energyband_mid: number[];
+    numberical_spectral_energyband_high: number[];
+    spectral_flatness: number[];
+    spectral_flux: number[];
+    spectral_rms: number[];
+    spectral_rolloff: number[];
+    spectral_skewness: number[];
+    spectral_slope: number[];
+    spectral_strongpeak: number[];
+    static_glimpses: number[];
+    szm: number[];
+    thpc: number[];
+    thpcp: number[];
+    tristimulus: number[];
+    zerocrossingrate: number[];
+  };
+  rhythm: {
+    bpm: number;
+    bpm_alternate: number;
+    beat_count: number;
+    beat_intensity: number;
+    bar_count: number;
+    dfa: number;
+    onset_rate: number;
+    transients_brightness: number;
+  };
+  tonal: {
+    chords_changes_rate: number;
+    chords_key: number;
+    chords_number_rate: number;
+    chords_prob: number[];
+    chords_scale: number;
+    key_key: number;
+    key_strength: number;
+    tuning_diatonic_strength: number;
+    tuning_equal_tempered_deviation: number;
+    tuning_frequency: number;
+    tuning_nontempered_energy_ratio: number;
+  };
+}
+
+export interface AbFeatures {
+  bpm: number | null;
+  tempoConfidence: number | null;
+  moodAggressive: number | null;
+  moodHappy: number | null;
+  moodSad: number | null;
+  moodRelaxed: number | null;
+  moodParty: number | null;
+  moodElectronic: number | null;
+  moodAcoustic: number | null;
+  moodInstrumental: number | null;
+  danceability: number | null;
+  energy: number | null;
+  acousticness: number | null;
+  valence: number | null;
+  loudness: number | null;
+  dynamicComplexity: number | null;
+  spectralFlux: number | null;
+  spectralCentroid: number | null;
+  beatStrength: number | null;
+  onsetRate: number | null;
+  hasHighLevel: boolean;
+  hasLowLevel: boolean;
+}

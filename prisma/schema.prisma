@@ -1,0 +1,123 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Release {
+  id          String   @id @default(cuid())
+  discogsId   String   @unique
+  title       String
+  year        Int?
+  country     String?
+  genre       String?
+  style       String?
+  label       String?
+  coverImage  String?
+  masterId    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  tracks      Track[]
+}
+
+model Track {
+  id              String   @id @default(cuid())
+  releaseId       String
+  release         Release  @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  discogsPosition String?
+  title           String
+  artist          String
+  duration        String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  mbMatch         MbMatch?
+  abFeatures      AbFeatures?
+  ytVideo         YtVideo?
+}
+
+model MbMatch {
+  id        String   @id @default(cuid())
+  trackId   String   @unique
+  track     Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  mbid      String
+  score     Int
+  year      Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AbFeatures {
+  id                  String   @id @default(cuid())
+  trackId             String   @unique
+  track               Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  bpm                 Float?
+  tempoConfidence     Float?
+  moodAggressive      Float?
+  moodHappy          Float?
+  moodSad            Float?
+  moodRelaxed        Float?
+  moodParty          Float?
+  moodElectronic     Float?
+  moodAcoustic       Float?
+  moodInstrumental   Float?
+  danceability       Float?
+  energy             Float?
+  acousticness       Float?
+  valence            Float?
+  loudness           Float?
+  dynamicComplexity  Float?
+  spectralFlux       Float?
+  spectralCentroid   Float?
+  beatStrength      Float?
+  onsetRate         Float?
+  hasHighLevel      Boolean  @default(false)
+  hasLowLevel       Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model YtVideo {
+  id          String   @id @default(cuid())
+  trackId     String   @unique
+  track       Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  videoId     String
+  title       String
+  channelName String?
+  viewCount   Int?
+  duration    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Playlist {
+  id            String   @id @default(cuid())
+  ytPlaylistId  String   @unique
+  title         String
+  description   String?
+  seedTrackId   String?
+  trackCount    Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  accessToken  String?
+  refreshToken String?
+  createdAt    DateTime @default(now())
+}
+
+model ApiCache {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  data      String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
