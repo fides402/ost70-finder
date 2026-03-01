@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useSession, signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { clsx } from 'clsx';
 import type { SimilarTrack } from '@/types';
@@ -13,12 +12,10 @@ interface ResultsData {
 }
 
 export default function ResultsPage() {
-  const { data: session, status } = useSession();
   const router = useRouter();
   const [results, setResults] = useState<ResultsData | null>(null);
   const [selectedTrack, setSelectedTrack] = useState<SimilarTrack | null>(null);
-  const [isCreatingPlaylist, setIsCreatingPlaylist] = useState(false);
-  const [playlistUrl, setPlaylistUrl] = useState<string | null>(null);
+  const [showPlaylist, setShowPlaylist] = useState(false);
 
   useEffect(() => {
     const stored = sessionStorage.getItem('ost70_results');
@@ -29,39 +26,6 @@ export default function ResultsPage() {
     setResults(JSON.parse(stored));
   }, [router]);
 
-  const createPlaylist = async () => {
-    if (!session?.accessToken) {
-      signIn('google');
-      return;
-    }
-
-    setIsCreatingPlaylist(true);
-    try {
-      const trackIds = results?.tracks.slice(0, 30).map(t => t.trackId) || [];
-      const seedTitle = results?.mode === 'seed' ? results.seed?.title : 'Profile';
-
-      const response = await fetch('/api/youtube/playlist', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: 'OST70 Finder',
-          description: 'Created by OST70 Finder',
-          trackIds,
-          seedTitle,
-          accessToken: session.accessToken,
-        }),
-      });
-
-      if (!response.ok) throw new Error('Failed to create playlist');
-      const data = await response.json();
-      setPlaylistUrl(data.playlistUrl);
-    } catch (error) {
-      console.error('Playlist creation error:', error);
-    } finally {
-      setIsCreatingPlaylist(false);
-    }
-  };
-
   if (!results) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -71,6 +35,7 @@ export default function ResultsPage() {
   }
 
   const { tracks, seed, mode } = results;
+  const tracksWithVideos = tracks.filter(t => t.videoId);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -92,38 +57,51 @@ export default function ResultsPage() {
               New Search
             </button>
             <button
-              onClick={createPlaylist}
-              disabled={isCreatingPlaylist}
-              className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50"
+              onClick={() => setShowPlaylist(!showPlaylist)}
+              className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
             >
-              {isCreatingPlaylist ? 'Creating...' : 'Create YouTube Playlist'}
+              {showPlaylist ? 'Hide Playlist' : 'Show YouTube Links'}
             </button>
           </div>
         </div>
       </header>
 
-      {playlistUrl && (
+      {showPlaylist && tracksWithVideos.length > 0 && (
         <div className="max-w-6xl mx-auto px-4 py-4">
-          <a
-            href={playlistUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-green-100 text-green-800 rounded-lg hover:bg-green-200"
-          >
-            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z"/>
-            </svg>
-            Open Playlist
-          </a>
-        </div>
-      )}
-
-      {!session && (
-        <div className="max-w-6xl mx-auto px-4 py-4">
-          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-            <p className="text-sm text-yellow-800">
-              Sign in with Google to create a YouTube playlist
+          <div className="bg-white rounded-lg border p-6">
+            <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+              <svg className="w-6 h-6 text-red-600" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z"/>
+              </svg>
+              YouTube Playlist
+            </h2>
+            <p className="text-sm text-gray-500 mb-4">
+              {tracksWithVideos.length} tracks with YouTube links
             </p>
+            <div className="space-y-2 max-h-80 overflow-y-auto">
+              {tracksWithVideos.map((track, index) => (
+                <div key={track.videoId} className="flex items-center gap-3 p-2 bg-gray-50 rounded">
+                  <span className="text-gray-400 w-6">{index + 1}.</span>
+                  <a
+                    href={`https://www.youtube.com/watch?v=${track.videoId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 text-blue-600 hover:underline truncate"
+                  >
+                    {track.artist} - {track.title}
+                  </a>
+                  <span className="text-xs text-gray-500">
+                    {(track.similarity * 100).toFixed(0)}% match
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 pt-4 border-t">
+              <p className="text-sm text-gray-600 mb-2">Quick playlist URL:</p>
+              <code className="block bg-gray-100 p-2 rounded text-xs break-all">
+                youtube.com/watch?v={tracksWithVideos[0]?.videoId}&list={tracksWithVideos.map(t => t.videoId).join(',')}
+              </code>
+            </div>
           </div>
         </div>
       )}
