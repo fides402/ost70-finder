@@ -53,7 +53,7 @@ export default function DiscoveryPage() {
     setSteps(prev => prev.map(s => s.id === id ? { ...s, status: newStatus, message } : s));
   };
 
-  const runPipeline = async (filters: SearchFiltersType) => {
+  const searchDiscogs = async (filters: SearchFiltersType) => {
     setIsLoading(true);
     setStatus({ stage: 'discogs', progress: 0, message: 'Searching Discogs...' });
     setSteps(initialSteps.map(s => ({ ...s, status: 'pending' })));
@@ -71,10 +71,33 @@ export default function DiscoveryPage() {
       
       setTracks(discogsTracks);
       updateStep('discogs', 'complete', `${discogsTracks.length} tracks`);
-      setStatus({ stage: 'musicbrainz', progress: 20, message: 'Matching to MusicBrainz...' });
-      updateStep('mb', 'active');
+      setStatus({ stage: 'idle', progress: 0, message: '' });
+    } catch (error) {
+      console.error('Discogs error:', error);
+      updateStep('discogs', 'error', error instanceof Error ? error.message : 'Error');
+      setStatus(prev => ({ ...prev, error: error instanceof Error ? error.message : 'Unknown error' }));
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-      const trackIds = discogsTracks.map((t: TrackCandidate) => t.id);
+  const runPipeline = async () => {
+    if (mode === 'seed' && !selectedTrack) {
+      alert('Please select a seed track first');
+      return;
+    }
+    if (mode === 'profile' && !targetProfile) {
+      alert('Please set a target profile first');
+      return;
+    }
+
+    setIsLoading(true);
+    setStatus({ stage: 'musicbrainz', progress: 20, message: 'Matching to MusicBrainz...' });
+    setSteps(initialSteps.map(s => ({ ...s, status: 'pending' })));
+    updateStep('mb', 'active');
+
+    try {
+      const trackIds = tracks.map((t: TrackCandidate) => t.id);
       const mbResponse = await fetch('/api/musicbrainz', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -104,8 +127,6 @@ export default function DiscoveryPage() {
         similarityPayload.seedTrackId = selectedTrack.id;
       } else if (mode === 'profile' && targetProfile) {
         similarityPayload.targetProfile = targetProfile;
-      } else {
-        throw new Error('No seed track or profile selected');
       }
 
       const simResponse = await fetch('/api/similarity', {
@@ -140,7 +161,7 @@ export default function DiscoveryPage() {
         tracks: similarTracks,
         seed: mode === 'seed' ? selectedTrack : targetProfile,
         mode,
-        filters,
+        filters: {},
       };
       
       sessionStorage.setItem('ost70_results', JSON.stringify(resultsToStore));
@@ -150,8 +171,7 @@ export default function DiscoveryPage() {
 
     } catch (error) {
       console.error('Pipeline error:', error);
-      const errorStep = status.stage === 'discogs' ? 'discogs' : 
-                        status.stage === 'musicbrainz' ? 'mb' : 
+      const errorStep = status.stage === 'musicbrainz' ? 'mb' : 
                         status.stage === 'acousticbrainz' ? 'ab' :
                         status.stage === 'similarity' ? 'similarity' : 'youtube';
       updateStep(errorStep, 'error', error instanceof Error ? error.message : 'Error');
@@ -162,8 +182,12 @@ export default function DiscoveryPage() {
   };
 
   const handleSearch = useCallback((filters: SearchFiltersType) => {
-    runPipeline(filters);
-  }, [mode, selectedTrack, targetProfile]);
+    searchDiscogs(filters);
+  }, []);
+
+  const handleFindSimilar = useCallback(() => {
+    runPipeline();
+  }, [mode, selectedTrack, targetProfile, tracks, weights, allowPartial]);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -201,7 +225,7 @@ export default function DiscoveryPage() {
 
           <SearchFilters onSearch={handleSearch} isLoading={isLoading} />
 
-          {status.stage !== 'idle' && (
+          {status.stage !== 'idle' && status.stage !== 'complete' && (
             <div className="mt-6">
               <ProgressTracker steps={steps} />
             </div>
@@ -209,26 +233,34 @@ export default function DiscoveryPage() {
         </div>
 
         {mode === 'seed' && tracks.length > 0 && (
-          <div className="bg-white rounded-xl shadow-sm p-6">
-            <h2 className="text-lg font-semibold mb-4">Select a Seed Track</h2>
+          <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+            <h2 className="text-lg font-semibold mb-4">Select a Seed Track ({tracks.length} found)</h2>
             <TrackList
               tracks={tracks}
               selectedTrackId={selectedTrack?.id}
               onSelectTrack={setSelectedTrack}
               onConfirmSeed={(track) => {
                 setSelectedTrack(track);
-                handleSearch({ query: '' });
               }}
             />
+            {selectedTrack && (
+              <button
+                onClick={handleFindSimilar}
+                disabled={isLoading}
+                className="mt-4 w-full py-3 px-4 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                {isLoading ? 'Processing...' : 'Find Similar Tracks'}
+              </button>
+            )}
           </div>
         )}
 
         {mode === 'profile' && (
-          <div className="bg-white rounded-xl shadow-sm p-6">
+          <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
             <h2 className="text-lg font-semibold mb-4">Set Target Profile</h2>
             <ProfileSliders onProfileChange={setTargetProfile} />
             <button
-              onClick={() => handleSearch({ query: '' })}
+              onClick={handleFindSimilar}
               disabled={isLoading || !targetProfile}
               className="mt-4 w-full py-3 px-4 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
@@ -240,7 +272,7 @@ export default function DiscoveryPage() {
         {tracks.length > 0 && mode === 'seed' && (
           <div className="mt-6 p-4 bg-blue-50 rounded-lg">
             <p className="text-sm text-blue-800">
-              Found {tracks.length} tracks. Select a seed track to continue, or adjust filters and search again.
+              Found {tracks.length} tracks. Select a seed track to find similar ones.
             </p>
           </div>
         )}

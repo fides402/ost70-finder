@@ -32,7 +32,6 @@ const GENRES = [
   'Blues',
   'Reggae',
   'World',
-  'Classical',
 ];
 
 const STYLES = [
@@ -68,7 +67,7 @@ const COUNTRIES = [
 export function SearchFilters({ onSearch, isLoading }: SearchFiltersProps) {
   const [filters, setFilters] = useState<SearchFilters>({
     query: '',
-    genre: 'Soundtrack',
+    genre: 'Stage & Screen',
     style: '',
     country: '',
     yearFrom: 1970,

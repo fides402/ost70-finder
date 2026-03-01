@@ -15,6 +15,7 @@ class DiscogsClient {
       baseURL: this.baseUrl,
       headers: {
         'User-Agent': 'OST70Finder/1.0',
+        'Authorization': `Discogs token=${process.env.DISCOGS_TOKEN}`,
       },
     });
   }
@@ -48,7 +49,6 @@ class DiscogsClient {
     return this.throttledRequest(async () => {
       const queryParams = new URLSearchParams();
       queryParams.set('type', params.type || 'release');
-      queryParams.set('token', DISCOGS_TOKEN);
       
       if (params.q) queryParams.set('q', params.q);
       if (params.genre) queryParams.set('genre', params.genre);
